@@ -1,0 +1,11 @@
+name = "nav-item-auth"
+main = "worker.js"
+compatibility_date = "2026-01-01"
+
+# 在 GitHub Action 里也会用到（本地可先填你的 account_id）
+# account_id = "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+
+# KV 绑定名：NAV_KV
+[[kv_namespaces]]
+binding = "NAV_KV"
+id = "3efc6c5bff00410bb92e64062feab8f6"

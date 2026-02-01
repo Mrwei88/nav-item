@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <link rel="manifest" href="/manifest.json">
+  <meta name="theme-color" content="#111111">
+  <title>Nav</title>
+  <style>
+    body{font-family:system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial; margin:0; background:#0b0b0c; color:#eaeaea}
+    header{padding:16px 18px; position:sticky; top:0; background:rgba(11,11,12,.9); backdrop-filter:blur(8px); border-bottom:1px solid #222}
+    input{width:100%; padding:12px 12px; border-radius:12px; border:1px solid #2a2a2a; background:#111; color:#fff}
+    main{padding:16px 18px}
+    .grid{display:grid; grid-template-columns:repeat(2,1fr); gap:12px}
+    @media(min-width:680px){.grid{grid-template-columns:repeat(4,1fr)}}
+    .card{display:flex; gap:10px; padding:12px; border:1px solid #222; border-radius:14px; background:#0f0f10; cursor:pointer}
+    .icon{width:36px; height:36px; border-radius:10px; background:#181818; display:flex; align-items:center; justify-content:center; overflow:hidden}
+    .icon img{width:100%; height:100%; object-fit:cover}
+    .meta{display:flex; flex-direction:column; gap:2px; min-width:0}
+    .title{font-size:14px; font-weight:650; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+    .desc{font-size:12px; color:#b9b9b9; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+    .tag{font-size:11px; color:#9ae6b4}
+    .toprow{display:flex; gap:10px; align-items:center}
+    .btn{padding:10px 12px; border-radius:12px; border:1px solid #2a2a2a; background:#111; color:#fff; text-decoration:none}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="toprow">
+      <input id="q" placeholder="搜索…" />
+      <a class="btn" href="/admin/">管理</a>
+    </div>
+  </header>
+  <main>
+    <div id="grid" class="grid"></div>
+  </main>
+
+<script>
+const grid = document.getElementById('grid');
+const q = document.getElementById('q');
+let items = [];
+
+function render(list){
+  grid.innerHTML = '';
+  for(const it of list){
+    const el = document.createElement('div');
+    el.className = 'card';
+    el.onclick = ()=> window.open(it.url, '_blank');
+    el.innerHTML = `
+      <div class="icon">${it.icon ? `<img src="${it.icon}" />` : '🔗'}</div>
+      <div class="meta">
+        <div class="title">${it.title||it.url}</div>
+        <div class="desc">${it.desc||''}</div>
+        <div class="tag">${(it.tags||[]).join(' · ')}</div>
+      </div>`;
+    grid.appendChild(el);
+  }
+}
+
+async function load(){
+  // 受保护数据：从 Worker API 拉（Worker 会校验 session）
+  const r = await fetch('/api/items');
+  if(r.status===401){
+    location.href='/login.html';
+    return;
+  }
+  items = await r.json();
+  render(items);
+}
+
+q.addEventListener('input', ()=>{
+  const s = q.value.trim().toLowerCase();
+  if(!s) return render(items);
+  render(items.filter(x =>
+    (x.title||'').toLowerCase().includes(s) ||
+    (x.desc||'').toLowerCase().includes(s) ||
+    (x.url||'').toLowerCase().includes(s) ||
+    (x.tags||[]).join(' ').toLowerCase().includes(s)
+  ));
+});
+
+if('serviceWorker' in navigator){
+  navigator.serviceWorker.register('/sw.js');
+}
+load();
+</script>
+</body>
+</html>

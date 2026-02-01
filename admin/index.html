@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>管理</title>
+  <style>
+    body{font-family:system-ui; margin:0; background:#0b0b0c; color:#eaeaea}
+    header{padding:16px 18px; border-bottom:1px solid #222; display:flex; justify-content:space-between; align-items:center}
+    main{padding:16px 18px; display:grid; gap:12px}
+    textarea,input{width:100%; padding:12px; border-radius:12px; border:1px solid #2a2a2a; background:#111; color:#fff}
+    button{padding:12px 14px; border-radius:12px; border:1px solid #2a2a2a; background:#1a1a1a; color:#fff}
+    .row{display:flex; gap:10px}
+  </style>
+</head>
+<body>
+  <header>
+    <div>后台管理</div>
+    <div class="row">
+      <a href="/" style="color:#fff;text-decoration:none">返回</a>
+      <button id="logout">退出</button>
+    </div>
+  </header>
+  <main>
+    <div>直接编辑 JSON（数组）。保存后 Worker 会写入 KV，并返回最新数据。</div>
+    <textarea id="json" rows="18"></textarea>
+    <div class="row">
+      <button id="load">加载</button>
+      <button id="save">保存</button>
+      <button id="icons">更新图标</button>
+    </div>
+  </main>
+
+<script>
+const t = document.getElementById('json');
+
+async function load(){
+  const r = await fetch('/api/items');
+  if(r.status===401){ location.href='/login.html'; return; }
+  t.value = JSON.stringify(await r.json(), null, 2);
+}
+
+document.getElementById('load').onclick = load;
+
+document.getElementById('save').onclick = async ()=>{
+  let data;
+  try{ data = JSON.parse(t.value); }catch(e){ alert('JSON 格式错误'); return; }
+  const r = await fetch('/api/items', {method:'PUT', headers:{'content-type':'application/json'}, body: JSON.stringify(data)});
+  if(r.ok){ alert('已保存'); load(); }
+  else alert('保存失败（未登录或服务错误）');
+};
+
+document.getElementById('icons').onclick = async ()=>{
+  const r = await fetch('/api/update-icons', {method:'POST'});
+  if(r.ok){ alert('图标更新任务已触发'); }
+  else alert('触发失败');
+};
+
+document.getElementById('logout').onclick = async ()=>{
+  await fetch('/api/logout', {method:'POST'});
+  location.href='/login.html';
+};
+
+load();
+</script>
+</body>
+</html>
